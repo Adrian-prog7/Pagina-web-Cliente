@@ -88,7 +88,7 @@ export default function FormularioReserva({ fechasBloqueadas }: Props) {
                 required={field.required}
                 min={field.name === 'num_personas' ? 1 : undefined}
                 max={field.name === 'num_personas' ? 20 : undefined}
-                value={(form as any)[field.name]}
+                value={form[field.name as keyof typeof form]}
                 onChange={e => setForm(f => ({ ...f, [field.name]: field.type === 'number' ? +e.target.value : e.target.value }))}
                 className="w-full border border-verde-menta rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-verde-bosque bg-white"
               />

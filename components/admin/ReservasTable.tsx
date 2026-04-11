@@ -11,12 +11,16 @@ const estadoColores: Record<EstadoReserva, string> = {
 
 export default function ReservasTable({ reservaciones }: { reservaciones: Reservacion[] }) {
   const [items, setItems] = useState(reservaciones)
+  const [errorId, setErrorId] = useState<string | null>(null)
   const supabase = createClient()
 
   async function cambiarEstado(id: string, estado: EstadoReserva) {
+    setErrorId(null)
     const { error } = await supabase.from('reservaciones').update({ estado }).eq('id', id)
     if (!error) {
       setItems(prev => prev.map(r => r.id === id ? { ...r, estado } : r))
+    } else {
+      setErrorId(id)
     }
   }
 
@@ -25,6 +29,12 @@ export default function ReservasTable({ reservaciones }: { reservaciones: Reserv
   }
 
   return (
+    <div className="space-y-2">
+      {errorId && (
+        <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded px-4 py-2">
+          Error al actualizar el estado. Recarga la página e inténtalo de nuevo.
+        </p>
+      )}
     <div className="overflow-x-auto">
       <table className="w-full bg-white rounded-xl shadow-sm text-sm">
         <thead className="bg-verde-menta/30 text-verde-bosque">
@@ -68,6 +78,7 @@ export default function ReservasTable({ reservaciones }: { reservaciones: Reserv
           ))}
         </tbody>
       </table>
+    </div>
     </div>
   )
 }

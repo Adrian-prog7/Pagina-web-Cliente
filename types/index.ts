@@ -41,5 +41,5 @@ export interface FormularioReservaData {
   num_personas: number
   fecha_inicio: string
   fecha_fin: string
-  notas: string
+  notas: string | null
 }

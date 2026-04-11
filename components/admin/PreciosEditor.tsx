@@ -6,14 +6,19 @@ import type { Precio } from '@/types'
 export default function PreciosEditor({ inicial }: { inicial: Precio[] }) {
   const [precios, setPrecios] = useState(inicial)
   const [guardando, setGuardando] = useState<string | null>(null)
+  const [errorId, setErrorId] = useState<string | null>(null)
   const supabase = createClient()
 
   async function guardar(p: Precio) {
     setGuardando(p.id)
-    await supabase.from('precios')
+    setErrorId(null)
+    const { error } = await supabase.from('precios')
       .update({ precio_noche: p.precio_noche, descripcion: p.descripcion })
       .eq('id', p.id)
     setGuardando(null)
+    if (error) {
+      setErrorId(p.id)
+    }
   }
 
   function actualizar(id: string, campo: keyof Precio, valor: string | number) {
@@ -40,10 +45,15 @@ export default function PreciosEditor({ inicial }: { inicial: Precio[] }) {
               onChange={e => actualizar(p.id, 'descripcion', e.target.value)}
               className="border border-verde-menta rounded-lg px-4 py-2 w-full focus:outline-none focus:ring-2 focus:ring-verde-bosque" />
           </div>
-          <button onClick={() => guardar(p)} disabled={guardando === p.id}
-            className="btn-primario disabled:opacity-50">
-            {guardando === p.id ? 'Guardando...' : 'Guardar'}
-          </button>
+          <div className="flex flex-col items-end gap-1">
+            <button onClick={() => guardar(p)} disabled={guardando === p.id}
+              className="btn-primario disabled:opacity-50">
+              {guardando === p.id ? 'Guardando...' : 'Guardar'}
+            </button>
+            {errorId === p.id && (
+              <p className="text-xs text-red-600">Error al guardar. Inténtalo de nuevo.</p>
+            )}
+          </div>
         </div>
       ))}
     </div>

@@ -4,12 +4,12 @@ import { validarFormulario } from '@/lib/validacion'
 import { enviarEmailVisitante, enviarEmailAdmin } from '@/lib/emails'
 import type { FormularioReservaData } from '@/types'
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
-
 export async function POST(request: NextRequest) {
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  )
+
   let data: FormularioReservaData
 
   try {
@@ -21,6 +21,27 @@ export async function POST(request: NextRequest) {
   const error = validarFormulario(data)
   if (error) {
     return NextResponse.json({ error }, { status: 400 })
+  }
+
+  // Comprobar solapamiento con reservas confirmadas y fechas bloqueadas
+  const { data: solapadas } = await supabase
+    .from('reservaciones')
+    .select('id')
+    .eq('estado', 'confirmada')
+    .lte('fecha_inicio', data.fecha_fin)
+    .gte('fecha_fin', data.fecha_inicio)
+
+  const { data: bloqueadas } = await supabase
+    .from('fechas_bloqueadas')
+    .select('id')
+    .lte('fecha_inicio', data.fecha_fin)
+    .gte('fecha_fin', data.fecha_inicio)
+
+  if ((solapadas && solapadas.length > 0) || (bloqueadas && bloqueadas.length > 0)) {
+    return NextResponse.json(
+      { error: 'Las fechas seleccionadas no están disponibles. Por favor elige otras fechas.' },
+      { status: 409 }
+    )
   }
 
   const { error: dbError } = await supabase.from('reservaciones').insert({
@@ -39,10 +60,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Error al guardar la reserva' }, { status: 500 })
   }
 
-  await Promise.all([
-    enviarEmailVisitante(data),
-    enviarEmailAdmin(data),
-  ])
+  // Emails son best-effort: el booking ya está confirmado aunque fallen
+  try {
+    await Promise.all([
+      enviarEmailVisitante(data),
+      enviarEmailAdmin(data),
+    ])
+  } catch (emailError) {
+    console.error('Email error (non-fatal):', emailError)
+  }
 
   return NextResponse.json({ ok: true })
 }

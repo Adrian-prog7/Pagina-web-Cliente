@@ -43,9 +43,25 @@ export default function ImagenesManager({ inicial }: { inicial: Imagen[] }) {
   }
 
   async function eliminar(img: Imagen) {
-    const path = img.url.split('/imagenes-casa/')[1]
-    await supabase.storage.from('imagenes-casa').remove([path])
-    await supabase.from('imagenes').delete().eq('id', img.id)
+    const parts = img.url.split('/imagenes-casa/')
+    if (parts.length < 2 || !parts[1]) {
+      alert('No se puede eliminar: ruta de archivo no reconocida')
+      return
+    }
+    const path = parts[1]
+
+    const { error: storageError } = await supabase.storage.from('imagenes-casa').remove([path])
+    if (storageError) {
+      alert('Error al eliminar el archivo de almacenamiento')
+      return
+    }
+
+    const { error: dbError } = await supabase.from('imagenes').delete().eq('id', img.id)
+    if (dbError) {
+      alert('Error al eliminar el registro de la imagen')
+      return
+    }
+
     setImagenes(prev => prev.filter(i => i.id !== img.id))
   }
 
