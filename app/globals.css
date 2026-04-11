@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  h1, h2, h3 {
+    font-family: var(--font-playfair), serif;
+  }
+}
+
+@layer components {
+  .btn-primario {
+    @apply bg-verde-bosque text-white px-6 py-3 rounded-lg font-semibold hover:bg-verde-lima transition-colors duration-200;
+  }
+  .btn-secundario {
+    @apply border-2 border-verde-bosque text-verde-bosque px-6 py-3 rounded-lg font-semibold hover:bg-verde-menta transition-colors duration-200;
+  }
+}
